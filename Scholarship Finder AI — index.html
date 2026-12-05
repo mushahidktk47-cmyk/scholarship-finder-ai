@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Scholarship Finder AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        --bg:#ffffff; --bg-soft:#f4f6f9; --card:#ffffff; --ink:#0f172a; --ink-2:#3d4a61;
+        --muted:#5b6a84; --line:#d9dfe9; --accent:#2f6fed; --accent-ink:#ffffff;
+        --accent-soft:#e8effd; --warn:#b45309; --warn-bg:#fdf3e2; --danger:#b42318; --danger-bg:#fdecea;
+        --ok:#067647; --ok-bg:#e6f4ec; --chip:#eef1f6;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#0d1420; --bg-soft:#111a2a; --card:#131e30; --ink:#e9eef7; --ink-2:#c3cede;
+          --muted:#93a2ba; --line:#2a3854; --accent:#6b97f5; --accent-ink:#0d1420;
+          --accent-soft:#1d2c47; --warn:#f2b04a; --warn-bg:#2c2110; --danger:#ff9a8a; --danger-bg:#331814;
+          --ok:#5fd598; --ok-bg:#12291d; --chip:#1b2942;
+        }
+      }
+      *{box-sizing:border-box}
+      html{scroll-behavior:smooth}
+      body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.55}
+      button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+      a{color:var(--accent)}
+      .wrap{max-width:1060px;margin:0 auto;padding:0 20px}
+      /* ---------- header intro ---------- */
+      .intro{padding:40px 0 8px}
+      .intro h1{font-size:clamp(30px,5vw,44px);line-height:1.12;margin:0 0 12px;font-weight:700;letter-spacing:-0.01em}
+      .intro p.lede{font-size:18px;color:var(--ink-2);max-width:640px;margin:0 0 20px}
+      .stats{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 26px}
+      .stat{background:var(--bg-soft);border:1px solid var(--line);border-radius:8px;padding:10px 16px;min-width:150px}
+      .stat b{display:block;font-size:20px;font-weight:700}
+      .stat span{font-size:13px;color:var(--muted)}
+      nav.quick{display:flex;flex-wrap:wrap;gap:8px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:8px}
+      nav.quick a{display:inline-flex;align-items:center;min-height:40px;padding:6px 16px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink);font-weight:600;font-size:15px;background:var(--card)}
+      nav.quick a:hover{border-color:var(--accent);color:var(--accent)}
+      section{padding:34px 0 10px}
+      h2{font-size:26px;margin:0 0 6px;font-weight:700;letter-spacing:-0.01em}
+      .sub{color:var(--muted);margin:0 0 20px;max-width:680px}
+      /* ---------- quiz ---------- */
+      .quiz{background:var(--bg-soft);border:1px solid var(--line);border-radius:10px;padding:22px}
+      .q{margin:0 0 20px}
+      .q legend,.q label.qtitle{font-weight:600;font-size:16px;margin-bottom:10px;display:block;padding:0}
+      fieldset{border:0;margin:0 0 20px;padding:0}
+      .opts{display:flex;flex-wrap:wrap;gap:8px}
+      .opt{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:8px 16px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);font-weight:500;cursor:pointer}
+      .opt input{width:19px;height:19px;flex:none;margin:0;accent-color:var(--accent);cursor:pointer}
+      .opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+      .opt:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+      .cgpa-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+      .cgpa-row input{width:130px;padding:10px 12px;font-size:17px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-family:inherit}
+      .cgpa-row small{color:var(--muted)}
+      .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:12px 26px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;min-height:48px}
+      .btn:hover{filter:brightness(1.07)}
+      .btn.secondary{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+      .form-err{color:var(--danger);font-weight:600;margin:10px 0 0;display:none}
+      .results-head{margin:26px 0 4px;display:none}
+      .results-head h3{font-size:20px;margin:0 0 4px}
+      .results-head p{color:var(--muted);margin:0}
+      /* ---------- cards ---------- */
+      .grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:16px}
+      @media(min-width:720px){.grid{grid-template-columns:1fr 1fr}}
+      .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:8px}
+      .card h3{font-size:18px;margin:0;line-height:1.3}
+      .funder{color:var(--muted);font-size:14px;margin-top:-4px}
+      .card p{margin:0;font-size:15px;color:var(--ink-2)}
+      .card p b{color:var(--ink)}
+      .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+      .badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;border-radius:999px;padding:4px 11px;background:var(--chip);color:var(--ink)}
+      .badge .mono{font-family:"IBM Plex Mono",monospace}
+      .badge.soon{background:var(--danger-bg);color:var(--danger)}
+      .badge.near{background:var(--warn-bg);color:var(--warn)}
+      .badge.later{background:var(--warn-bg);color:var(--warn)}
+      .badge.open{background:var(--ok-bg);color:var(--ok)}
+      .why{background:var(--accent-soft);border-radius:8px;padding:10px 12px;font-size:14.5px;color:var(--ink)}
+      .card .official{margin-top:auto;padding-top:6px}
+      .card .official a{font-weight:600;text-decoration:none;display:inline-flex;align-items:center;min-height:36px}
+      .card .official a:hover{text-decoration:underline}
+      .tag{font-size:12.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+      /* ---------- chat ---------- */
+      .chatbox{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+      .chat-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--bg-soft)}
+      .mode-pill{font-size:13.5px;font-weight:600;border-radius:999px;padding:6px 12px;background:var(--chip)}
+      .msgs{padding:16px;display:flex;flex-direction:column;gap:12px;max-height:480px;overflow-y:auto}
+      .msg{max-width:88%;padding:11px 14px;border-radius:12px;font-size:15px;white-space:pre-wrap;word-break:break-word}
+      .msg.user{align-self:flex-end;background:var(--accent);color:var(--accent-ink);border-bottom-right-radius:4px}
+      .msg.bot{align-self:flex-start;background:var(--bg-soft);border:1px solid var(--line);border-bottom-left-radius:4px}
+      .msg.bot a{font-weight:600}
+      .chatform{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+      .chatform input{flex:1;padding:11px 14px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:15.5px;font-family:inherit;min-height:48px}
+      .examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+      .examples button{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer;font-family:inherit;min-height:40px}
+      .examples button:hover{border-color:var(--accent);color:var(--accent)}
+      /* ---------- about / footer ---------- */
+      .about{background:var(--bg-soft);border:1px solid var(--line);border-radius:10px;padding:22px}
+      .about p{margin:0 0 12px;color:var(--ink-2)}
+      .about p:last-child{margin-bottom:0}
+      footer{margin-top:44px;border-top:1px solid var(--line);padding:22px 0 40px;color:var(--muted);font-size:14.5px}
+      footer .note{color:var(--ink);font-weight:600;font-size:15.5px}
+      .empty{border:1.5px dashed var(--line);border-radius:10px;padding:22px;color:var(--muted);margin-top:16px}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="intro">
+        <h1>Scholarship Finder AI</h1>
+        <p class="lede">Find scholarships you actually qualify for. Answer four short questions, see your matches sorted by deadline, and ask questions in plain English or Urdu. Every scholarship here was checked on its official page.</p>
+        <div class="stats">
+          <div class="stat"><b id="stat-count">11</b><span>verified scholarships</span></div>
+          <div class="stat"><b id="stat-nearest">—</b><span id="stat-nearest-label">nearest deadline</span></div>
+          <div class="stat"><b>Free</b><span>no account, no fee</span></div>
+        </div>
+        <nav class="quick" aria-label="Page sections">
+          <a href="#finder">Find my scholarships</a>
+          <a href="#all">All scholarships</a>
+          <a href="#ask">Ask the Finder</a>
+          <a href="#about">About</a>
+        </nav>
+      </header>
+
+      <!-- ============ QUIZ ============ -->
+      <section id="finder">
+        <h2>Find my scholarships</h2>
+        <p class="sub">Four short questions. You will only see scholarships you are eligible for — if a scholarship does not fit your level, CGPA or domicile, it will not appear.</p>
+        <form class="quiz" id="quiz-form" novalidate>
+          <fieldset>
+            <legend>1. What is your current level?</legend>
+            <div class="opts">
+              <label class="opt"><input type="radio" name="level" value="Intermediate" /><span>Intermediate (FA / FSc)</span></label>
+              <label class="opt"><input type="radio" name="level" value="Undergraduate" /><span>Undergraduate (BS / BE)</span></label>
+              <label class="opt"><input type="radio" name="level" value="Graduate" /><span>Graduate (MS / PhD)</span></label>
+            </div>
+          </fieldset>
+          <div class="q">
+            <label class="qtitle" for="cgpa">2. What is your CGPA? <span style="color:var(--muted);font-weight:400">(on a 4.0 scale — if you are at Intermediate level, write your expected or latest CGPA equivalent, or 0 if you do not have one yet)</span></label>
+            <div class="cgpa-row">
+              <input type="number" id="cgpa" min="0" max="4" step="0.01" placeholder="e.g. 3.43" inputmode="decimal" />
+              <small>Used only to check minimum-CGPA rules, like 2.5 for HEC USEP and 2.8 for Purdue SURF.</small>
+            </div>
+          </div>
+          <fieldset>
+            <legend>3. What is your domicile province?</legend>
+            <div class="opts">
+              <label class="opt"><input type="radio" name="province" value="Sindh" /><span>Sindh</span></label>
+              <label class="opt"><input type="radio" name="province" value="Punjab" /><span>Punjab</span></label>
+              <label class="opt"><input type="radio" name="province" value="Balochistan" /><span>Balochistan</span></label>
+              <label class="opt"><input type="radio" name="province" value="Khyber Pakhtunkhwa" /><span>Khyber Pakhtunkhwa</span></label>
+              <label class="opt"><input type="radio" name="province" value="AJK" /><span>AJK</span></label>
+              <label class="opt"><input type="radio" name="province" value="Gilgit-Baltistan" /><span>Gilgit-Baltistan</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>4. What are you looking for?</legend>
+            <div class="opts">
+              <label class="opt"><input type="radio" name="goal" value="abroad" /><span>Study abroad (full degree)</span></label>
+              <label class="opt"><input type="radio" name="goal" value="exchange" /><span>Semester exchange</span></label>
+              <label class="opt"><input type="radio" name="goal" value="research" /><span>Summer research</span></label>
+              <label class="opt"><input type="radio" name="goal" value="courses" /><span>Free online courses</span></label>
+            </div>
+          </fieldset>
+          <button class="btn" type="submit">Find my scholarships</button>
+          <p class="form-err" id="form-err">Please answer all four questions first.</p>
+        </form>
+        <div class="results-head" id="results-head">
+          <h3 id="results-title"></h3>
+          <p id="results-sub"></p>
+        </div>
+        <div class="grid" id="results-grid"></div>
+        <div class="empty" id="results-empty" style="display:none">No scholarship in this list fits all four of your answers. Try the “All scholarships” list below to see what each one needs — a different goal, or a CGPA improvement, may open more options next round.</div>
+      </section>
+
+      <!-- ============ ALL ============ -->
+      <section id="all">
+        <h2>All scholarships</h2>
+        <p class="sub">Every verified scholarship in this app, sorted by nearest deadline. Days left are counted from today, <span id="today-label"></span>.</p>
+        <div class="grid" id="all-grid"></div>
+      </section>
+
+      <!-- ============ ASK ============ -->
+      <section id="ask">
+        <h2>Ask the Finder</h2>
+        <p class="sub">Ask in plain English or Urdu. The Finder answers only from the verified list on this page — it will never invent a scholarship, a deadline or an amount. If something is not in the list, it will say so.</p>
+        <div class="chatbox">
+          <div class="chat-head">
+            <strong>Chat</strong>
+            <span class="mode-pill" id="mode-pill">Keyword mode — answers come only from the verified list on this page</span>
+          </div>
+          <div class="msgs" id="msgs" aria-live="polite">
+            <div class="msg bot">Assalam-o-Alaikum. Ask me about any scholarship on this page — for example “Which scholarships are for China?” or “سب سے قریب ڈیڈ لائن کس اسکالرشپ کی ہے؟”</div>
+          </div>
+          <form class="chatform" id="chat-form">
+            <input type="text" id="chat-input" placeholder="Type your question in English or Urdu…" aria-label="Your question" />
+            <button class="btn" type="submit" style="min-height:48px">Ask</button>
+          </form>
+        </div>
+        <div class="examples">
+          <button type="button" data-q="Which scholarships can I apply for in China?">Scholarships for China?</button>
+          <button type="button" data-q="What is the nearest deadline?">Nearest deadline?</button>
+          <button type="button" data-q="I want free online courses">Free online courses</button>
+          <button type="button" data-q="Which summer research programmes are open?">Summer research</button>
+          <button type="button" data-q="میرے لیے کون سی اسکالرشپ ہے؟ میں انڈرگریجویٹ ہوں">اردو میں پوچھیں</button>
+        </div>
+      </section>
+
+      <!-- ============ ABOUT ============ -->
+      <section id="about">
+        <h2>About this tool</h2>
+        <div class="about">
+          <p><strong>Scholarship Finder AI</strong> is a prototype built for SLAY HACKS 2026. It was made for Pakistani students — especially students from villages and underprivileged backgrounds — who often miss scholarships simply because nobody told them in time.</p>
+          <p>It does three simple things: it checks your level, CGPA and domicile against each scholarship's real eligibility rules; it counts down the days to every deadline from today's date; and it answers questions using only the verified list on this page. Every deadline and link here was checked against the funder's official page before being added. If a scholarship could not be verified, it was left out.</p>
+          <p>The chat answers by matching keywords against the verified list on this page — nothing else. If the answer is not in the list, the Finder says so instead of guessing.</p>
+        </div>
+      </section>
+
+      <footer>
+        <p class="note">Deadlines change — always confirm on the official page before applying.</p>
+        <p>Scholarship Finder AI · SLAY HACKS 2026 prototype · Data checked on official funder pages, December 2026.</p>
+      </footer>
+    </div>
+
+    <script>
+      /* ================= DATA — verified on official pages, Dec 2026 ================= */
+      var SCHOLARSHIPS = [
+        {
+          id: "dlsei", name: "HEC DLSEI 3.0 — Free Coursera Licence (Cohort 4)",
+          funder: "Higher Education Commission (HEC), Pakistan",
+          coverage: "Free 6-month Coursera licence — 19,000+ courses with certificates, no licence or certificate fee.",
+          deadline: "2026-12-10", opens: null,
+          who: "Students and faculty at HEC-recognised universities in Pakistan.",
+          levels: ["Undergraduate", "Graduate"], minCgpa: 0, provinces: null,
+          goals: ["courses"], neutral: false, forLater: false,
+          url: "https://dlsei.hec.gov.pk",
+          keywords: ["dlsei", "coursera", "course", "courses", "online", "free", "certificate", "hec", "licence", "license", "کورس", "مفت"]
+        },
+        {
+          id: "balochistan", name: "HEC Undergraduate Scholarship for Balochistan & Erstwhile FATA — Phase-III, Batch-V",
+          funder: "Higher Education Commission (HEC), Pakistan",
+          coverage: "Up to Rs 200,000 per year for tuition and hostel fees, Rs 12,000 per month living allowance, plus book, travel and one-time settling-in allowances. 1,000 seats, split equally between Balochistan and erstwhile FATA.",
+          deadline: "2026-12-14", opens: null,
+          who: "Students whose own and father's domicile is Balochistan or erstwhile FATA, with at least 60% marks in Intermediate and age 22 or under on the closing date.",
+          levels: ["Intermediate"], minCgpa: 0, provinces: ["Balochistan", "Khyber Pakhtunkhwa"],
+          goals: [], neutral: true, forLater: false,
+          url: "https://www.hec.gov.pk/english/scholarshipsgrants/BF-III/Pages/default.aspx",
+          keywords: ["balochistan", "fata", "hec", "undergraduate", "بلوچستان", "فاٹا"]
+        },
+        {
+          id: "purdue", name: "Purdue SURF 2027 — Summer Undergraduate Research Fellowship",
+          funder: "Purdue University, USA",
+          coverage: "$6,500 stipend plus a $2,500 housing allowance for non-Purdue students. Flights, visa and insurance are not covered. In-person programme 7 June – 30 July 2027.",
+          deadline: "2026-12-15", opens: null,
+          who: "Full-time undergraduates at universities worldwide with GPA 2.8 or above. Students outside the USA must meet the international deadline of 15 December 2026.",
+          levels: ["Undergraduate"], minCgpa: 2.8, provinces: null,
+          goals: ["research"], neutral: false, forLater: false,
+          url: "https://engineering.purdue.edu/Engr/Research/EURO/SURF",
+          keywords: ["purdue", "surf", "usa", "america", "united states", "summer", "research", "fellowship", "امریکہ", "تحقیق"]
+        },
+        {
+          id: "eth", name: "ETH Zurich Student Summer Research Fellowship 2027",
+          funder: "ETH Zurich, Department of Computer Science, Switzerland",
+          coverage: "CHF 4,000 stipend for housing and living costs, plus travel and visa costs covered. Programme runs 2 July – 27 August 2027 in Zurich.",
+          deadline: "2026-12-16", opens: null, deadlineNote: "1:00 PM CET",
+          who: "Bachelor's and master's students in computer science or a closely related field, from universities worldwide.",
+          levels: ["Undergraduate", "Graduate"], minCgpa: 0, provinces: null,
+          goals: ["research"], neutral: false, forLater: false,
+          url: "https://inf.ethz.ch/studies/summer-research-fellowship/how-to-apply.html",
+          keywords: ["eth", "zurich", "switzerland", "summer", "research", "computer science", "سوئٹزرلینڈ", "تحقیق"]
+        },
+        {
+          id: "nthp", name: "OGDC NTHP 2027 — National Talent Hunt Program",
+          funder: "OGDC with Sukkur IBA University",
+          coverage: "Fully funded Foundation Semester at Sukkur IBA — tuition, hostel, transport, books and a monthly stipend. 340 seats; the top 200 students continue into a fully funded degree.",
+          deadline: "2026-12-22", opens: null,
+          who: "Students who passed Intermediate in 2024, 2025 or 2026 and hold a domicile from an OGDC-listed district. Admission test on 3 January 2027.",
+          levels: ["Intermediate"], minCgpa: 0, provinces: null,
+          goals: [], neutral: true, forLater: false,
+          url: "https://nthp.iba-suk.edu.pk",
+          keywords: ["nthp", "ogdc", "sukkur", "iba", "talent hunt", "foundation", "intermediate"]
+        },
+        {
+          id: "usep", name: "HEC USEP — Undergraduate Semester Exchange Program",
+          funder: "Higher Education Commission (HEC), Pakistan — Allama Muhammad Iqbal Scholarships",
+          coverage: "Fully funded one-semester exchange abroad — enrolment fee (if required), monthly stipend and a return air ticket. First batch: 160 seats (100 global, 60 Central Asia).",
+          deadline: "2026-12-31", opens: null,
+          who: "Undergraduates in their 3rd to 6th semester, CGPA 2.5 or above, age 19–25. You also need an acceptance letter from a host university and an NOC from your own university.",
+          levels: ["Undergraduate"], minCgpa: 2.5, provinces: null,
+          goals: ["exchange", "abroad"], neutral: false, forLater: false,
+          url: "https://www.hec.gov.pk/english/scholarshipsgrants/CAFC/Pages/USEP.aspx",
+          keywords: ["usep", "exchange", "semester", "hec", "abroad", "تبادلہ", "بیرون"]
+        },
+        {
+          id: "csc", name: "CSC Scholarship (Undergraduate) 2027 — China",
+          funder: "China Scholarship Council (Government of China)",
+          coverage: "Fully funded bachelor's study in China — tuition, accommodation, monthly stipend and medical insurance.",
+          deadline: "2027-01-05", opens: null,
+          who: "Pakistani students applying for undergraduate study in China. Undergraduate applicants also need a CSCA score — check the official page for the current rules.",
+          levels: ["Intermediate"], minCgpa: 0, provinces: null,
+          goals: ["abroad"], neutral: false, forLater: false,
+          url: "https://www.campuschina.org",
+          keywords: ["csc", "china", "chinese", "undergraduate", "bachelor", "چین"]
+        },
+        {
+          id: "hec-chinese", name: "HEC Chinese Government Scholarships 2027–28",
+          funder: "Government of China, nominated through HEC Pakistan",
+          coverage: "Fully funded study in China — tuition, accommodation, monthly stipend and medical insurance. 61 seats for Pakistan: 25 bachelor, 21 master, 15 PhD.",
+          deadline: "2027-01-05", opens: null, deadlineNote: "4:00 PM PKT",
+          who: "Bachelor, master and PhD applicants. A valid USAT (bachelor) or HAT (master/PhD) score of at least 50 out of 100 is required.",
+          levels: ["Intermediate", "Undergraduate", "Graduate"], minCgpa: 0, provinces: null,
+          goals: ["abroad"], neutral: false, forLater: false,
+          url: "https://scholarship.hec.gov.pk",
+          keywords: ["hec", "china", "chinese", "csc", "usat", "hat", "چین"]
+        },
+        {
+          id: "cern", name: "CERN Summer Student Programme 2027",
+          funder: "CERN, Geneva, Switzerland",
+          coverage: "CHF 94 per calendar day subsistence allowance, health insurance cover, and help with travel costs, for a summer placement of about two months in Geneva.",
+          deadline: "2027-01-21", opens: null, deadlineNote: "11:59 PM Geneva time",
+          who: "Bachelor's or master's students who will have completed at least 6 semesters (3 years) of study by summer 2027 and stay enrolled during the programme.",
+          levels: ["Undergraduate", "Graduate"], minCgpa: 0, provinces: null,
+          goals: ["research"], neutral: false, forLater: true,
+          url: "https://openlab.cern/applications-open-for-the-2027-cern-openlab-summer-student-programme/",
+          keywords: ["cern", "switzerland", "geneva", "summer", "research", "physics", "engineering", "computing", "سوئٹزرلینڈ", "تحقیق"]
+        },
+        {
+          id: "turkiye", name: "Türkiye Burslari 2027 — Türkiye Scholarships",
+          funder: "Government of Türkiye (YTB)",
+          coverage: "Fully funded — tuition, monthly stipend, accommodation, health insurance, a return flight and a one-year Turkish language course.",
+          deadline: "2027-02-20", opens: "2027-01-10",
+          who: "Students applying for bachelor's, master's or PhD study in Türkiye. Applications open 10 January 2027 and close 20 February 2027 — you cannot apply before the opening date.",
+          levels: ["Intermediate", "Undergraduate", "Graduate"], minCgpa: 0, provinces: null,
+          goals: ["abroad"], neutral: false, forLater: false,
+          url: "https://www.turkiyeburslari.gov.tr",
+          keywords: ["turkiye", "turkey", "burslari", "turkish", "ترکی"]
+        },
+        {
+          id: "hult", name: "Hult Prize 2027",
+          funder: "Hult Prize Foundation",
+          coverage: "A social-enterprise competition: the winning student team receives $1 million in seed funding for its startup.",
+          deadline: "2027-02-28", opens: null, deadlineNote: "11:59 PM GMT",
+          who: "Teams of 2–4 students enrolled at a university, all aged 18 or above, with a for-profit business idea that supports at least one UN Sustainable Development Goal.",
+          levels: ["Undergraduate", "Graduate"], minCgpa: 0, provinces: null,
+          goals: [], neutral: true, forLater: false,
+          url: "https://www.hultprize.org/apply-now",
+          keywords: ["hult", "prize", "competition", "startup", "business", "enterprise", "sdg", "million"]
+        }
+      ];
+
+      /* ================= HELPERS ================= */
+      function parseDate(iso){ var p = iso.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+      function todayStart(){ var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+      function daysLeft(iso){ return Math.round((parseDate(iso) - todayStart()) / 86400000); }
+      var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      function fmtDate(iso){ var d = parseDate(iso); return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear(); }
+      function sortedList(){ return SCHOLARSHIPS.slice().sort(function(a,b){ return parseDate(a.deadline) - parseDate(b.deadline); }); }
+      function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+
+      function deadlineBadge(s){
+        var dl = daysLeft(s.deadline);
+        var label, cls = "";
+        if (dl < 0) label = "Closed";
+        else if (dl === 0) label = "Closes today";
+        else if (dl === 1) label = "1 day left";
+        else label = dl + " days left";
+        if (dl >= 0 && dl <= 7) cls = " soon"; else if (dl > 7 && dl <= 21) cls = " near";
+        var opens = "";
+        if (s.opens && daysLeft(s.opens) > 0) opens = ' <span class="badge open">Opens ' + fmtDate(s.opens) + '</span>';
+        return '<span class="badge' + cls + '">Deadline <span class="mono">' + fmtDate(s.deadline) + (s.deadlineNote ? " · " + s.deadlineNote : "") + '</span> · ' + label + '</span>' + opens;
+      }
+
+      function cardHTML(s, why){
+        var later = s.forLater ? ' <span class="badge later">For later — needs 6 semesters completed</span>' : "";
+        return '<article class="card">' +
+          '<div><span class="tag">' + (s.neutral ? "Open funding / competition" : (s.goals.indexOf("abroad") > -1 ? "Study abroad" : s.goals.indexOf("exchange") > -1 ? "Semester exchange" : s.goals.indexOf("research") > -1 ? "Summer research" : s.goals.indexOf("courses") > -1 ? "Free online courses" : "Scholarship")) + '</span>' +
+          '<h3>' + s.name + '</h3><div class="funder">' + s.funder + '</div></div>' +
+          '<div class="meta">' + deadlineBadge(s) + later + '</div>' +
+          (why ? '<div class="why"><b>Why this matches you:</b> ' + why + '</div>' : "") +
+          '<p><b>Coverage:</b> ' + s.coverage + '</p>' +
+          '<p><b>Who can apply:</b> ' + s.who + '</p>' +
+          '<div class="official"><a href="' + s.url + '" target="_blank" rel="noopener">Official page ↗</a></div>' +
+          '</article>';
+      }
+
+      /* ================= ALL LIST ================= */
+      var allGrid = document.getElementById("all-grid");
+      allGrid.innerHTML = sortedList().map(function(s){ return cardHTML(s, null); }).join("");
+      document.getElementById("today-label").textContent = fmtDate(todayStart().getFullYear() + "-" + String(todayStart().getMonth()+1).padStart(2,"0") + "-" + String(todayStart().getDate()).padStart(2,"0"));
+      var upcoming = sortedList().filter(function(s){ return daysLeft(s.deadline) >= 0; });
+      if (upcoming.length){
+        document.getElementById("stat-nearest").textContent = fmtDate(upcoming[0].deadline);
+        document.getElementById("stat-nearest-label").textContent = upcoming[0].name.split("—")[0].trim() + " · " + daysLeft(upcoming[0].deadline) + " days left";
+      }
+      document.getElementById("stat-count").textContent = SCHOLARSHIPS.length;
+
+      /* ================= QUIZ ================= */
+      var GOAL_LABEL = { abroad: "study abroad for a full degree", exchange: "a semester exchange", research: "summer research", courses: "free online courses" };
+      document.getElementById("quiz-form").addEventListener("submit", function(e){
+        e.preventDefault();
+        var level = (document.querySelector('input[name="level"]:checked') || {}).value;
+        var province = (document.querySelector('input[name="province"]:checked') || {}).value;
+        var goal = (document.querySelector('input[name="goal"]:checked') || {}).value;
+        var cgpaRaw = document.getElementById("cgpa").value;
+        var err = document.getElementById("form-err");
+        if (!level || !province || !goal || cgpaRaw === "" || isNaN(parseFloat(cgpaRaw))){
+          err.style.display = "block"; err.textContent = "Please answer all four questions first — including your CGPA (write 0 if you do not have one yet).";
+          return;
+        }
+        var cgpa = parseFloat(cgpaRaw);
+        if (cgpa < 0 || cgpa > 4){ err.style.display = "block"; err.textContent = "CGPA must be between 0 and 4.0."; return; }
+        err.style.display = "none";
+
+        var matches = sortedList().filter(function(s){
+          if (s.levels.indexOf(level) === -1) return false;
+          if (cgpa < s.minCgpa) return false;
+          if (s.provinces && s.provinces.indexOf(province) === -1) return false;
+          if (!s.neutral && s.goals.indexOf(goal) === -1) return false;
+          return true;
+        });
+
+        var head = document.getElementById("results-head");
+        var grid = document.getElementById("results-grid");
+        var empty = document.getElementById("results-empty");
+        head.style.display = "block";
+        document.getElementById("results-title").textContent = matches.length ? matches.length + (matches.length === 1 ? " scholarship matches you" : " scholarships match you") : "No matches this time";
+        document.getElementById("results-sub").textContent = "For a " + level + " student from " + province + " with CGPA " + cgpa.toFixed(2) + ", looking for " + GOAL_LABEL[goal] + ". Sorted by nearest deadline.";
+        empty.style.display = matches.length ? "none" : "block";
+        grid.innerHTML = matches.map(function(s){
+          var reasons = [];
+          reasons.push("it is open to " + level + " students");
+          if (s.minCgpa > 0) reasons.push("your CGPA " + cgpa.toFixed(2) + " meets its " + s.minCgpa.toFixed(1) + " minimum");
+          if (s.provinces) reasons.push("your " + province + " domicile fits its Balochistan / erstwhile FATA rule");
+          if (s.neutral) reasons.push("it is open funding that is not limited to one goal");
+          else if (s.goals.indexOf(goal) > -1) reasons.push("it matches what you are looking for — " + GOAL_LABEL[goal]);
+          if (s.forLater) reasons.push("note: you can only join once you have completed 6 semesters, so treat it as one to prepare for");
+          var why = reasons.join("; ") + ".";
+          why = why.charAt(0).toUpperCase() + why.slice(1);
+          return cardHTML(s, why);
+        }).join("");
+        head.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
+      /* ================= CHAT — keyword matching from the verified list only ================= */
+      var msgs = document.getElementById("msgs");
+
+      function addMsg(who, text){
+        var d = document.createElement("div");
+        d.className = "msg " + who;
+        d.innerHTML = text;
+        msgs.appendChild(d);
+        msgs.scrollTop = msgs.scrollHeight;
+        return d;
+      }
+
+      var URDU_MAP = [
+        ["چین", "china"], ["ترکی", "turkey"], ["سوئٹزرلینڈ", "switzerland"], ["امریکہ", "usa"],
+        ["کورس", "courses"], ["مفت", "free"], ["تبادلہ", "exchange"], ["تحقیق", "research"],
+        ["ڈیڈ لائن", "deadline"], ["آخری تاریخ", "deadline"], ["اسکالرشپ", "scholarship"], ["بیرون", "abroad"]
+      ];
+      function normalize(q){
+        var t = " " + q.toLowerCase() + " ";
+        URDU_MAP.forEach(function(pair){ if (q.indexOf(pair[0]) > -1) t += " " + pair[1] + " "; });
+        return t;
+      }
+      function hasUrdu(q){ return /[\u0600-\u06FF]/.test(q); }
+
+      function keywordAnswer(q){
+        var t = normalize(q);
+        var urdu = hasUrdu(q);
+        var wantsDeadline = /deadline|last date|close|closes|kab|when/.test(t) || q.indexOf("ڈیڈ") > -1 || q.indexOf("تاریخ") > -1;
+        var wantsNearest = /nearest|closest|soonest|sab se qareeb/.test(t) || q.indexOf("قریب") > -1;
+        var scored = sortedList().map(function(s){
+          var score = 0;
+          s.keywords.forEach(function(k){ if (t.indexOf(k.toLowerCase()) > -1) score += 3; });
+          var hay = (s.name + " " + s.funder + " " + s.coverage + " " + s.who).toLowerCase();
+          t.split(/[^a-z0-9\u0600-\u06FF]+/).forEach(function(w){ if (w.length > 3 && hay.indexOf(w) > -1) score += 1; });
+          if (/hec/.test(t) && s.funder.indexOf("HEC") > -1) score += 2;
+          if (/summer/.test(t) && s.goals.indexOf("research") > -1) score += 2;
+          if (/abroad|foreign|study abroad/.test(t) && (s.goals.indexOf("abroad") > -1)) score += 2;
+          return { s: s, score: score };
+        }).filter(function(x){ return x.score > 0; }).sort(function(a,b){ return b.score - a.score; });
+
+        function line(s){
+          var dl = daysLeft(s.deadline);
+          var dtxt = dl < 0 ? "closed" : dl === 0 ? "closes today" : dl + " days left";
+          return "• " + s.name + "\n  Deadline: " + fmtDate(s.deadline) + " (" + dtxt + "). " + s.coverage + "\n  Official page: " + s.url;
+        }
+
+        if (wantsNearest || (wantsDeadline && !scored.length)){
+          var up = sortedList().filter(function(s){ return daysLeft(s.deadline) >= 0; });
+          if (!up.length) return "All deadlines in this list have passed. Please check the official pages for the next round.";
+          var intro = urdu ? "سب سے قریب ڈیڈ لائن یہ ہے:\n" : "The nearest deadline is:\n";
+          return intro + line(up[0]) + (up[1] ? "\n\nNext after that:\n" + line(up[1]) : "");
+        }
+        if (!scored.length){
+          var miss = urdu
+            ? "یہ معلومات اس فہرست میں نہیں ہے۔ میں صرف اسی صفحے کی تصدیق شدہ اسکالرشپس کے بارے میں جواب دے سکتا ہوں۔ نیچے “All scholarships” میں سب دیکھیں، یا کسی اسکالرشپ کے official page پر تصدیق کریں۔"
+            : "That is not in the verified list on this page, so I cannot answer it — I never guess a scholarship, a deadline or an amount. Please check the “All scholarships” list above, or open a scholarship's official page to confirm.";
+          return miss;
+        }
+        var top = scored.slice(0, 3).map(function(x){ return x.s; });
+        var head = urdu ? "اس فہرست کے مطابق:\n" : (wantsDeadline ? "From the verified list:\n" : "Here is what the verified list says:\n");
+        return head + top.map(line).join("\n\n");
+      }
+
+      document.getElementById("chat-form").addEventListener("submit", function(e){
+        e.preventDefault();
+        var input = document.getElementById("chat-input");
+        var q = input.value.trim();
+        if (!q) return;
+        input.value = "";
+        addMsg("user", esc(q));
+        addMsg("bot", esc(keywordAnswer(q)));
+      });
+      document.querySelectorAll(".examples button").forEach(function(b){
+        b.addEventListener("click", function(){
+          document.getElementById("chat-input").value = b.getAttribute("data-q");
+          document.getElementById("chat-form").dispatchEvent(new Event("submit", { cancelable: true }));
+        });
+      });
+    </script>
+  </body>
+</html>
